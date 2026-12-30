@@ -2,6 +2,8 @@ package ru.skypro.recommendation.rule;
 
 import org.springframework.stereotype.Component;
 import ru.skypro.recommendation.dto.RecommendationDto;
+import ru.skypro.recommendation.model.ProductType;
+import ru.skypro.recommendation.model.TransactionType;
 import ru.skypro.recommendation.repository.RecommendationRepository;
 
 import java.util.Optional;
@@ -10,6 +12,7 @@ import java.util.UUID;
 @Component
 public class Invest500RuleSet implements RecommendationRuleSet {
 
+    private static final long MIN_SAVING_DEPOSIT = 1_000;
     private static final UUID PRODUCT_ID = UUID.fromString("147f6a0f-3b91-413b-ab99-87f081d60d5a");
     private static final String NAME = "Invest 500";
     private static final String TEXT = """
@@ -24,18 +27,19 @@ public class Invest500RuleSet implements RecommendationRuleSet {
 
     @Override
     public Optional<RecommendationDto> check(UUID userId) {
-        boolean hasDebit = recommendationRepository.hasProductOfType(userId, "DEBIT");
+        boolean hasDebit = recommendationRepository.hasProductOfType(userId, ProductType.DEBIT);
         if (!hasDebit) {
             return Optional.empty();
         }
 
-        boolean hasInvest = recommendationRepository.hasProductOfType(userId, "INVEST");
+        boolean hasInvest = recommendationRepository.hasProductOfType(userId, ProductType.INVEST);
         if (hasInvest) {
             return Optional.empty();
         }
 
-        long savingDeposits = recommendationRepository.getTransactionSum(userId, "SAVING", "DEPOSIT");
-        if (savingDeposits <= 1000) {
+        long savingDeposits = recommendationRepository.getTransactionSum(
+                userId, ProductType.SAVING, TransactionType.DEPOSIT);
+        if (savingDeposits <= MIN_SAVING_DEPOSIT) {
             return Optional.empty();
         }
 

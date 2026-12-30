@@ -2,6 +2,8 @@ package ru.skypro.recommendation.rule;
 
 import org.springframework.stereotype.Component;
 import ru.skypro.recommendation.dto.RecommendationDto;
+import ru.skypro.recommendation.model.ProductType;
+import ru.skypro.recommendation.model.TransactionType;
 import ru.skypro.recommendation.repository.RecommendationRepository;
 
 import java.util.Optional;
@@ -10,6 +12,7 @@ import java.util.UUID;
 @Component
 public class SimpleCreditRuleSet implements RecommendationRuleSet {
 
+    private static final long MIN_DEBIT_WITHDRAWAL = 100_000;
     private static final UUID PRODUCT_ID = UUID.fromString("ab138afb-f3ba-4a93-b74f-0fcee86d447f");
     private static final String NAME = "Простой кредит";
     private static final String TEXT = """
@@ -36,15 +39,17 @@ public class SimpleCreditRuleSet implements RecommendationRuleSet {
 
     @Override
     public Optional<RecommendationDto> check(UUID userId) {
-        boolean hasCredit = recommendationRepository.hasProductOfType(userId, "CREDIT");
+        boolean hasCredit = recommendationRepository.hasProductOfType(userId, ProductType.CREDIT);
         if (hasCredit) {
             return Optional.empty();
         }
 
-        long debitDeposits = recommendationRepository.getTransactionSum(userId, "DEBIT", "DEPOSIT");
-        long debitWithdrawals = recommendationRepository.getTransactionSum(userId, "DEBIT", "WITHDRAW");
+        long debitDeposits = recommendationRepository.getTransactionSum(
+                userId, ProductType.DEBIT, TransactionType.DEPOSIT);
+        long debitWithdrawals = recommendationRepository.getTransactionSum(
+                userId, ProductType.DEBIT, TransactionType.WITHDRAW);
 
-        if (debitDeposits > debitWithdrawals && debitWithdrawals > 100_000) {
+        if (debitDeposits > debitWithdrawals && debitWithdrawals > MIN_DEBIT_WITHDRAWAL) {
             return Optional.of(new RecommendationDto(NAME, PRODUCT_ID, TEXT));
         }
 
