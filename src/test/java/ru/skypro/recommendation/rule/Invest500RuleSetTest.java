@@ -6,6 +6,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import ru.skypro.recommendation.dto.RecommendationDto;
+import ru.skypro.recommendation.model.ProductType;
+import ru.skypro.recommendation.model.TransactionType;
 import ru.skypro.recommendation.repository.RecommendationRepository;
 
 import java.util.Optional;
@@ -31,9 +33,9 @@ class Invest500RuleSetTest {
 
     @Test
     void returnsRecommendationWhenAllConditionsAreMet() {
-        when(recommendationRepository.hasProductOfType(USER_ID, "DEBIT")).thenReturn(true);
-        when(recommendationRepository.hasProductOfType(USER_ID, "INVEST")).thenReturn(false);
-        when(recommendationRepository.getTransactionSum(USER_ID, "SAVING", "DEPOSIT")).thenReturn(1001L);
+        when(recommendationRepository.hasProductOfType(USER_ID, ProductType.DEBIT)).thenReturn(true);
+        when(recommendationRepository.hasProductOfType(USER_ID, ProductType.INVEST)).thenReturn(false);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.SAVING, TransactionType.DEPOSIT)).thenReturn(1001L);
 
         Optional<RecommendationDto> result = invest500RuleSet.check(USER_ID);
 
@@ -45,28 +47,28 @@ class Invest500RuleSetTest {
 
     @Test
     void returnsEmptyWhenUserHasNoDebitProduct() {
-        when(recommendationRepository.hasProductOfType(USER_ID, "DEBIT")).thenReturn(false);
+        when(recommendationRepository.hasProductOfType(USER_ID, ProductType.DEBIT)).thenReturn(false);
 
         assertTrue(invest500RuleSet.check(USER_ID).isEmpty());
-        verify(recommendationRepository).hasProductOfType(USER_ID, "DEBIT");
+        verify(recommendationRepository).hasProductOfType(USER_ID, ProductType.DEBIT);
         verifyNoMoreInteractions(recommendationRepository);
     }
 
     @Test
     void returnsEmptyWhenUserAlreadyHasInvestProduct() {
-        when(recommendationRepository.hasProductOfType(USER_ID, "DEBIT")).thenReturn(true);
-        when(recommendationRepository.hasProductOfType(USER_ID, "INVEST")).thenReturn(true);
+        when(recommendationRepository.hasProductOfType(USER_ID, ProductType.DEBIT)).thenReturn(true);
+        when(recommendationRepository.hasProductOfType(USER_ID, ProductType.INVEST)).thenReturn(true);
 
         assertTrue(invest500RuleSet.check(USER_ID).isEmpty());
-        verify(recommendationRepository).hasProductOfType(USER_ID, "INVEST");
+        verify(recommendationRepository).hasProductOfType(USER_ID, ProductType.INVEST);
         verifyNoMoreInteractions(recommendationRepository);
     }
 
     @Test
     void returnsEmptyWhenSavingDepositsDoNotExceedThreshold() {
-        when(recommendationRepository.hasProductOfType(USER_ID, "DEBIT")).thenReturn(true);
-        when(recommendationRepository.hasProductOfType(USER_ID, "INVEST")).thenReturn(false);
-        when(recommendationRepository.getTransactionSum(USER_ID, "SAVING", "DEPOSIT")).thenReturn(1000L);
+        when(recommendationRepository.hasProductOfType(USER_ID, ProductType.DEBIT)).thenReturn(true);
+        when(recommendationRepository.hasProductOfType(USER_ID, ProductType.INVEST)).thenReturn(false);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.SAVING, TransactionType.DEPOSIT)).thenReturn(1000L);
 
         assertTrue(invest500RuleSet.check(USER_ID).isEmpty());
     }

@@ -6,6 +6,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import ru.skypro.recommendation.dto.RecommendationDto;
+import ru.skypro.recommendation.model.ProductType;
+import ru.skypro.recommendation.model.TransactionType;
 import ru.skypro.recommendation.repository.RecommendationRepository;
 
 import java.util.Optional;
@@ -31,10 +33,10 @@ class TopSavingRuleSetTest {
 
     @Test
     void returnsRecommendationWhenDebitDepositsReachThreshold() {
-        when(recommendationRepository.hasProductOfType(USER_ID, "DEBIT")).thenReturn(true);
-        when(recommendationRepository.getTransactionSum(USER_ID, "DEBIT", "DEPOSIT")).thenReturn(50_000L);
-        when(recommendationRepository.getTransactionSum(USER_ID, "SAVING", "DEPOSIT")).thenReturn(0L);
-        when(recommendationRepository.getTransactionSum(USER_ID, "DEBIT", "WITHDRAW")).thenReturn(49_999L);
+        when(recommendationRepository.hasProductOfType(USER_ID, ProductType.DEBIT)).thenReturn(true);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.DEBIT, TransactionType.DEPOSIT)).thenReturn(50_000L);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.SAVING, TransactionType.DEPOSIT)).thenReturn(0L);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.DEBIT, TransactionType.WITHDRAW)).thenReturn(49_999L);
 
         Optional<RecommendationDto> result = topSavingRuleSet.check(USER_ID);
 
@@ -46,39 +48,39 @@ class TopSavingRuleSetTest {
 
     @Test
     void returnsRecommendationWhenSavingDepositsReachThreshold() {
-        when(recommendationRepository.hasProductOfType(USER_ID, "DEBIT")).thenReturn(true);
-        when(recommendationRepository.getTransactionSum(USER_ID, "DEBIT", "DEPOSIT")).thenReturn(10_000L);
-        when(recommendationRepository.getTransactionSum(USER_ID, "SAVING", "DEPOSIT")).thenReturn(50_000L);
-        when(recommendationRepository.getTransactionSum(USER_ID, "DEBIT", "WITHDRAW")).thenReturn(9_999L);
+        when(recommendationRepository.hasProductOfType(USER_ID, ProductType.DEBIT)).thenReturn(true);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.DEBIT, TransactionType.DEPOSIT)).thenReturn(10_000L);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.SAVING, TransactionType.DEPOSIT)).thenReturn(50_000L);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.DEBIT, TransactionType.WITHDRAW)).thenReturn(9_999L);
 
         assertTrue(topSavingRuleSet.check(USER_ID).isPresent());
     }
 
     @Test
     void returnsEmptyWhenUserHasNoDebitProduct() {
-        when(recommendationRepository.hasProductOfType(USER_ID, "DEBIT")).thenReturn(false);
+        when(recommendationRepository.hasProductOfType(USER_ID, ProductType.DEBIT)).thenReturn(false);
 
         assertTrue(topSavingRuleSet.check(USER_ID).isEmpty());
-        verify(recommendationRepository).hasProductOfType(USER_ID, "DEBIT");
+        verify(recommendationRepository).hasProductOfType(USER_ID, ProductType.DEBIT);
         verifyNoMoreInteractions(recommendationRepository);
     }
 
     @Test
     void returnsEmptyWhenBothDepositSumsAreBelowThreshold() {
-        when(recommendationRepository.hasProductOfType(USER_ID, "DEBIT")).thenReturn(true);
-        when(recommendationRepository.getTransactionSum(USER_ID, "DEBIT", "DEPOSIT")).thenReturn(49_999L);
-        when(recommendationRepository.getTransactionSum(USER_ID, "SAVING", "DEPOSIT")).thenReturn(49_999L);
-        when(recommendationRepository.getTransactionSum(USER_ID, "DEBIT", "WITHDRAW")).thenReturn(10_000L);
+        when(recommendationRepository.hasProductOfType(USER_ID, ProductType.DEBIT)).thenReturn(true);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.DEBIT, TransactionType.DEPOSIT)).thenReturn(49_999L);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.SAVING, TransactionType.DEPOSIT)).thenReturn(49_999L);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.DEBIT, TransactionType.WITHDRAW)).thenReturn(10_000L);
 
         assertTrue(topSavingRuleSet.check(USER_ID).isEmpty());
     }
 
     @Test
     void returnsEmptyWhenDebitWithdrawalsEqualDeposits() {
-        when(recommendationRepository.hasProductOfType(USER_ID, "DEBIT")).thenReturn(true);
-        when(recommendationRepository.getTransactionSum(USER_ID, "DEBIT", "DEPOSIT")).thenReturn(50_000L);
-        when(recommendationRepository.getTransactionSum(USER_ID, "SAVING", "DEPOSIT")).thenReturn(10_000L);
-        when(recommendationRepository.getTransactionSum(USER_ID, "DEBIT", "WITHDRAW")).thenReturn(50_000L);
+        when(recommendationRepository.hasProductOfType(USER_ID, ProductType.DEBIT)).thenReturn(true);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.DEBIT, TransactionType.DEPOSIT)).thenReturn(50_000L);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.SAVING, TransactionType.DEPOSIT)).thenReturn(10_000L);
+        when(recommendationRepository.getTransactionSum(USER_ID, ProductType.DEBIT, TransactionType.WITHDRAW)).thenReturn(50_000L);
 
         assertTrue(topSavingRuleSet.check(USER_ID).isEmpty());
     }

@@ -2,6 +2,8 @@ package ru.skypro.recommendation.rule;
 
 import org.springframework.stereotype.Component;
 import ru.skypro.recommendation.dto.RecommendationDto;
+import ru.skypro.recommendation.model.ProductType;
+import ru.skypro.recommendation.model.TransactionType;
 import ru.skypro.recommendation.repository.RecommendationRepository;
 
 import java.util.Optional;
@@ -10,6 +12,7 @@ import java.util.UUID;
 @Component
 public class TopSavingRuleSet implements RecommendationRuleSet {
 
+    private static final long MIN_CATEGORY_DEPOSIT = 50_000;
     private static final UUID PRODUCT_ID = UUID.fromString("59efc529-2fff-41af-baff-90ccd7402925");
     private static final String NAME = "Top Saving";
     private static final String TEXT = """
@@ -34,16 +37,20 @@ public class TopSavingRuleSet implements RecommendationRuleSet {
 
     @Override
     public Optional<RecommendationDto> check(UUID userId) {
-        boolean hasDebit = recommendationRepository.hasProductOfType(userId, "DEBIT");
+        boolean hasDebit = recommendationRepository.hasProductOfType(userId, ProductType.DEBIT);
         if (!hasDebit) {
             return Optional.empty();
         }
 
-        long debitDeposits = recommendationRepository.getTransactionSum(userId, "DEBIT", "DEPOSIT");
-        long savingDeposits = recommendationRepository.getTransactionSum(userId, "SAVING", "DEPOSIT");
-        long debitWithdrawals = recommendationRepository.getTransactionSum(userId, "DEBIT", "WITHDRAW");
+        long debitDeposits = recommendationRepository.getTransactionSum(
+                userId, ProductType.DEBIT, TransactionType.DEPOSIT);
+        long savingDeposits = recommendationRepository.getTransactionSum(
+                userId, ProductType.SAVING, TransactionType.DEPOSIT);
+        long debitWithdrawals = recommendationRepository.getTransactionSum(
+                userId, ProductType.DEBIT, TransactionType.WITHDRAW);
 
-        boolean hasEnoughSavings = debitDeposits >= 50_000 || savingDeposits >= 50_000;
+        boolean hasEnoughSavings = debitDeposits >= MIN_CATEGORY_DEPOSIT
+                || savingDeposits >= MIN_CATEGORY_DEPOSIT;
         if (hasEnoughSavings && debitDeposits > debitWithdrawals) {
             return Optional.of(new RecommendationDto(NAME, PRODUCT_ID, TEXT));
         }
