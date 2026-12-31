@@ -13,10 +13,13 @@ import ru.skypro.recommendation.dto.RuleListResponse;
 import ru.skypro.recommendation.dto.RuleQueryDto;
 import ru.skypro.recommendation.dto.RuleRequest;
 import ru.skypro.recommendation.dto.RuleResponse;
+import ru.skypro.recommendation.dto.RuleStatsResponse;
 import ru.skypro.recommendation.entity.RuleEntity;
 import ru.skypro.recommendation.entity.RuleQueryEntity;
+import ru.skypro.recommendation.entity.RuleStatEntity;
 import ru.skypro.recommendation.model.QueryType;
 import ru.skypro.recommendation.repository.RuleRepository;
+import ru.skypro.recommendation.repository.RuleStatRepository;
 
 import java.util.List;
 import java.util.UUID;
@@ -34,6 +37,9 @@ class RuleServiceTest {
 
     @Mock
     private RuleRepository ruleRepository;
+
+    @Mock
+    private RuleStatRepository ruleStatRepository;
 
     @InjectMocks
     private RuleService ruleService;
@@ -79,6 +85,11 @@ class RuleServiceTest {
         assertEquals(QueryType.USER_OF, firstQuery.getQueryType());
         assertEquals(List.of("CREDIT"), firstQuery.getArguments());
         assertEquals(true, firstQuery.isNegate());
+
+        ArgumentCaptor<RuleStatEntity> statCaptor = ArgumentCaptor.forClass(RuleStatEntity.class);
+        verify(ruleStatRepository).save(statCaptor.capture());
+        assertEquals(saved, statCaptor.getValue().getRule());
+        assertEquals(0L, statCaptor.getValue().getCount());
     }
 
     @Test
@@ -118,6 +129,26 @@ class RuleServiceTest {
         assertEquals(3L, response.data().get(0).id());
         assertEquals("Продукт", response.data().get(0).productName());
         assertEquals(QueryType.USER_OF, response.data().get(0).rule().get(0).query());
+    }
+
+    @Test
+    void returnsStatsForAllRulesIncludingZeroCounts() {
+        RuleEntity first = new RuleEntity("Первый продукт", UUID.randomUUID(), "Описание", List.of());
+        RuleEntity second = new RuleEntity("Второй продукт", UUID.randomUUID(), "Описание", List.of());
+        ReflectionTestUtils.setField(first, "id", 1L);
+        ReflectionTestUtils.setField(second, "id", 2L);
+        RuleStatEntity firstStat = new RuleStatEntity(first);
+        ReflectionTestUtils.setField(firstStat, "count", 5L);
+        when(ruleRepository.findAll()).thenReturn(List.of(first, second));
+        when(ruleStatRepository.findAllWithRule()).thenReturn(List.of(firstStat));
+
+        RuleStatsResponse response = ruleService.getStats();
+
+        assertEquals(2, response.stats().size());
+        assertEquals("1", response.stats().get(0).ruleId());
+        assertEquals("5", response.stats().get(0).count());
+        assertEquals("2", response.stats().get(1).ruleId());
+        assertEquals("0", response.stats().get(1).count());
     }
 
     @Test

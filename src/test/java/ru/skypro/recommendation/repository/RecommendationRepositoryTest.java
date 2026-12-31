@@ -108,4 +108,34 @@ class RecommendationRepositoryTest {
         verify(jdbcTemplate, times(1)).queryForObject(
                 anyString(), eq(Long.class), eq(userId), eq("DEBIT"), eq("WITHDRAW"));
     }
+
+    @Test
+    void clearCachesForcesSubsequentDatabaseQueries() {
+        UUID userId = UUID.randomUUID();
+        when(jdbcTemplate.queryForObject(anyString(), eq(Boolean.class), eq(userId), eq("DEBIT")))
+                .thenReturn(true);
+        when(jdbcTemplate.queryForObject(anyString(), eq(Long.class), eq(userId), eq("DEBIT")))
+                .thenReturn(7L);
+        when(jdbcTemplate.queryForObject(anyString(), eq(Long.class), eq(userId), eq("DEBIT"), eq("DEPOSIT")))
+                .thenReturn(100L);
+
+        assertTrue(recommendationRepository.hasProductOfType(userId, ProductType.DEBIT));
+        assertEquals(7L, recommendationRepository.countTransactionsByProductType(userId, ProductType.DEBIT));
+        assertEquals(100L, recommendationRepository.getTransactionSum(
+                userId, ProductType.DEBIT, TransactionType.DEPOSIT));
+
+        recommendationRepository.clearCaches();
+
+        assertTrue(recommendationRepository.hasProductOfType(userId, ProductType.DEBIT));
+        assertEquals(7L, recommendationRepository.countTransactionsByProductType(userId, ProductType.DEBIT));
+        assertEquals(100L, recommendationRepository.getTransactionSum(
+                userId, ProductType.DEBIT, TransactionType.DEPOSIT));
+
+        verify(jdbcTemplate, times(2)).queryForObject(
+                anyString(), eq(Boolean.class), eq(userId), eq("DEBIT"));
+        verify(jdbcTemplate, times(2)).queryForObject(
+                anyString(), eq(Long.class), eq(userId), eq("DEBIT"));
+        verify(jdbcTemplate, times(2)).queryForObject(
+                anyString(), eq(Long.class), eq(userId), eq("DEBIT"), eq("DEPOSIT"));
+    }
 }
