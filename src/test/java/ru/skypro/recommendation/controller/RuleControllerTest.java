@@ -10,6 +10,8 @@ import ru.skypro.recommendation.dto.RuleListResponse;
 import ru.skypro.recommendation.dto.RuleQueryDto;
 import ru.skypro.recommendation.dto.RuleRequest;
 import ru.skypro.recommendation.dto.RuleResponse;
+import ru.skypro.recommendation.dto.RuleStatDto;
+import ru.skypro.recommendation.dto.RuleStatsResponse;
 import ru.skypro.recommendation.model.QueryType;
 import ru.skypro.recommendation.service.RuleService;
 
@@ -105,6 +107,22 @@ class RuleControllerTest {
                 .andExpect(jsonPath("$.data[0].id").value(1))
                 .andExpect(jsonPath("$.data[0].product_name").value("Продукт"))
                 .andExpect(jsonPath("$.data[0].rule[0].query").value("USER_OF"));
+    }
+
+    @Test
+    void returnsStatisticsForAllRules() throws Exception {
+        when(ruleService.getStats()).thenReturn(new RuleStatsResponse(List.of(
+                new RuleStatDto("1", "5"),
+                new RuleStatDto("2", "0")
+        )));
+
+        mockMvc.perform(get("/rule/stats"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stats", hasSize(2)))
+                .andExpect(jsonPath("$.stats[0].rule_id").value("1"))
+                .andExpect(jsonPath("$.stats[0].count").value("5"))
+                .andExpect(jsonPath("$.stats[1].rule_id").value("2"))
+                .andExpect(jsonPath("$.stats[1].count").value("0"));
     }
 
     @Test

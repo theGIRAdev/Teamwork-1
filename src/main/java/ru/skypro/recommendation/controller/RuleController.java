@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import ru.skypro.recommendation.dto.RuleListResponse;
 import ru.skypro.recommendation.dto.RuleRequest;
 import ru.skypro.recommendation.dto.RuleResponse;
+import ru.skypro.recommendation.dto.RuleStatsResponse;
 import ru.skypro.recommendation.service.RuleService;
 
 @RestController
@@ -32,6 +33,11 @@ public class RuleController {
     @GetMapping
     public RuleListResponse getAllRules() {
         return ruleService.getAllRules();
+    }
+
+    @GetMapping("/stats")
+    public RuleStatsResponse getStats() {
+        return ruleService.getStats();
     }
 
     @DeleteMapping("/{id}")

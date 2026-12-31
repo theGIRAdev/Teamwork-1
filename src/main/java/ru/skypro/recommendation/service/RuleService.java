@@ -8,16 +8,22 @@ import ru.skypro.recommendation.dto.RuleListResponse;
 import ru.skypro.recommendation.dto.RuleQueryDto;
 import ru.skypro.recommendation.dto.RuleRequest;
 import ru.skypro.recommendation.dto.RuleResponse;
+import ru.skypro.recommendation.dto.RuleStatDto;
+import ru.skypro.recommendation.dto.RuleStatsResponse;
 import ru.skypro.recommendation.entity.RuleEntity;
 import ru.skypro.recommendation.entity.RuleQueryEntity;
+import ru.skypro.recommendation.entity.RuleStatEntity;
 import ru.skypro.recommendation.model.ComparisonOperator;
 import ru.skypro.recommendation.model.ProductType;
 import ru.skypro.recommendation.model.TransactionType;
 import ru.skypro.recommendation.repository.RuleRepository;
+import ru.skypro.recommendation.repository.RuleStatRepository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class RuleService {
@@ -25,9 +31,11 @@ public class RuleService {
     private static final String TRANSACTION_MANAGER = "rulesTransactionManager";
 
     private final RuleRepository ruleRepository;
+    private final RuleStatRepository ruleStatRepository;
 
-    public RuleService(RuleRepository ruleRepository) {
+    public RuleService(RuleRepository ruleRepository, RuleStatRepository ruleStatRepository) {
         this.ruleRepository = ruleRepository;
+        this.ruleStatRepository = ruleStatRepository;
     }
 
     @Transactional(transactionManager = TRANSACTION_MANAGER)
@@ -45,7 +53,9 @@ public class RuleService {
                 request.productText(),
                 queries
         );
-        return toResponse(ruleRepository.save(entity));
+        RuleEntity savedRule = ruleRepository.save(entity);
+        ruleStatRepository.save(new RuleStatEntity(savedRule));
+        return toResponse(savedRule);
     }
 
     @Transactional(transactionManager = TRANSACTION_MANAGER, readOnly = true)
@@ -54,6 +64,23 @@ public class RuleService {
                 .map(this::toResponse)
                 .toList();
         return new RuleListResponse(rules);
+    }
+
+    @Transactional(transactionManager = TRANSACTION_MANAGER, readOnly = true)
+    public RuleStatsResponse getStats() {
+        List<RuleEntity> rules = ruleRepository.findAll();
+        Map<Long, Long> counts = ruleStatRepository.findAllWithRule().stream()
+                .collect(Collectors.toMap(
+                        stat -> stat.getRule().getId(),
+                        RuleStatEntity::getCount
+                ));
+        List<RuleStatDto> stats = rules.stream()
+                .map(rule -> new RuleStatDto(
+                        String.valueOf(rule.getId()),
+                        String.valueOf(counts.getOrDefault(rule.getId(), 0L))
+                ))
+                .toList();
+        return new RuleStatsResponse(stats);
     }
 
     @Transactional(transactionManager = TRANSACTION_MANAGER)

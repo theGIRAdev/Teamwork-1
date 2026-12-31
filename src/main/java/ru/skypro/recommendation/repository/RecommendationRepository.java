@@ -70,6 +70,12 @@ public class RecommendationRepository {
         });
     }
 
+    public void clearCaches() {
+        userProductCache.invalidateAll();
+        transactionCountCache.invalidateAll();
+        transactionSumCache.invalidateAll();
+    }
+
     private static <K, V> Cache<K, V> newCache() {
         return Caffeine.newBuilder()
                 .maximumSize(100_000)

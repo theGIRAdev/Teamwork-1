@@ -42,3 +42,8 @@ Thumbs.db
 ### H2 ###
 *.lock.db
 *.trace.db
+
+### Local environment ###
+.env
+.env.*
+application-local.properties
